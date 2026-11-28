@@ -8,7 +8,7 @@ from simulation.exporters import CSVExporter
 from simulation.generators import SineWaveGenerator, ExponentialResponseGenerator
 from simulation.plotters import ResultPlotter
 from simulation.sensors import Sensor
-from simulation.voters import PredictorCorrectorVoter, SmoothingVoter, WeightedVoter
+from simulation.voters import PredictorCorrectorVoter, WeightedVoter, SmoothingVoter
 
 class SimulationPreset(ABC):
   @staticmethod
@@ -44,7 +44,7 @@ class SimulationSinus(SimulationPreset):
     generator = SineWaveGenerator(amplitude=1.0)
 
     # 2. Sensory o różnych charakterystykach
-    noise_a, noise_b, noise_c = 0.05, 0.2, 0.1
+    noise_a, noise_b, noise_c = 0.05, 0.1, 0.2
     sensors = [
         Sensor("Czujnik A", [GaussianNoise(std_dev=noise_a, seed=1)]),
         Sensor(
@@ -63,12 +63,7 @@ class SimulationSinus(SimulationPreset):
             prediction_threshold=0.25,
             prediction_method="quadratic",
         ),
-        SmoothingVoter(agreement_threshold=0.15, smoothing_threshold=0.25),
-        SmoothingVoter(
-            agreement_threshold=0.15,
-            smoothing_threshold=0.25,
-            accumulate_threshold=True,
-        ),
+        
     ]
 
     # 4. Symulacja
@@ -126,7 +121,6 @@ class SimulationTemperature(SimulationPreset):
             prediction_threshold=5,
             prediction_method="quadratic",
         ),
-        SmoothingVoter(agreement_threshold=1, smoothing_threshold=5),
         SmoothingVoter(
             agreement_threshold=1,
             smoothing_threshold=5,
