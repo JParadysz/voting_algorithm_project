@@ -62,7 +62,7 @@ class SimulationSinus(SimulationPreset):
             "Czujnik B",
             [
                 LongTermDrift(
-                  drift_intensity=0.05
+                  drift_intensity=0.1
                 ),
               
                 # TurbulenceNoise(
