@@ -61,9 +61,9 @@ class SimulationSinus(SimulationPreset):
         Sensor(
             "Czujnik B",
             [
-                # LongTermDrift(
-                #   drift_intensity=0.05
-                # )
+                LongTermDrift(
+                  drift_intensity=0.05
+                ),
               
                 # TurbulenceNoise(
                 #   scale=0.08,
@@ -71,7 +71,7 @@ class SimulationSinus(SimulationPreset):
             #     ConstantBias(
             #         bias_value=-0.1
             #     ),
-                GaussianNoise(std_dev=noise_b, seed=2)
+                #GaussianNoise(std_dev=noise_b, seed=2)
             #   EMISpikes(
             #     probability=0.2,
             #     amplitude=0.25,
@@ -81,13 +81,13 @@ class SimulationSinus(SimulationPreset):
         ),
         Sensor("Czujnik C", [
           
-                # LongTermDrift(
-                #   drift_intensity=0.1
-                # )
+                LongTermDrift(
+                  drift_intensity=0.1
+                ),
                 # TurbulenceNoise(
                 #   scale=0.16,
                 # )
-                        GaussianNoise(std_dev=noise_c, seed=3),
+                 #       GaussianNoise(std_dev=noise_c, seed=3),
                         # ConstantBias(
                         #   bias_value=0.2
                         # )
