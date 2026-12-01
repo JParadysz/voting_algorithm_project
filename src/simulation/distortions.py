@@ -51,7 +51,7 @@ class TurbulenceNoise(Distortion):
 class EMISpikes(Distortion):
   """Dodaje rzadkie, silne impulsy zakłóceń elektromagnetycznych (EMI)."""
 
-  def __init__(self, probability: float = 0.005, amplitude: float = 0.5, seed: Optional[int] = None):
+  def __init__(self, probability: float = 0.05, amplitude: float = 0.5, seed: Optional[int] = None):
     self.probability = probability 
     self.amplitude = amplitude      
     self.rng = np.random.default_rng(seed)
