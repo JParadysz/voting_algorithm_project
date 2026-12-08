@@ -62,7 +62,7 @@ from simulation.generators import (
     SineWaveGenerator,
     SquareWaveGenerator,
 )
-from simulation.plotters import ResultPlotter
+from simulation.plotters import FIGURE_SIZE_DATA, FIGURE_SIZE_VOTERS, ResultPlotter
 from simulation.sensors import Sensor
 from simulation.voters import (
     PredictorCorrectorVoter,
@@ -110,7 +110,7 @@ class _PasekNarzedzi(NavigationToolbar2QT):
       ("Zoom", "Powiększanie zaznaczonego prostokąta", "zoom_to_rect", "zoom"),
       ("Subplots", "Ustawienia marginesów wykresu", "subplots", "configure_subplots"),
       (None, None, None, None),
-      ("Save", "Zapisz wykres w pełnej rozdzielczości…", "filesave", "save_figure"),
+      ("Save", "Zapisz oba wykresy w pełnej rozdzielczości…", "filesave", "save_figure"),
   ]
 
   def __init__(self, canvas, parent, zapisz: Callable[[], None]):
@@ -394,7 +394,7 @@ class VotingSimulationApp(QMainWindow):
     row = QHBoxLayout()
     row.setSpacing(6)
     for text, slot in (
-        ("Zapisz wykres…", self.save_plot),
+        ("Zapisz wykresy…", self.save_plot),
         ("Eksportuj CSV…", self.export_csv),
         ("Wykres natywny", self.open_native_plot),
     ):
@@ -627,12 +627,16 @@ class VotingSimulationApp(QMainWindow):
     layout.setContentsMargins(6, 10, 10, 10)
     layout.setSpacing(8)
 
-    # Wykres w oknie to tylko podgląd; zapis idzie przez ResultPlotter.save
-    self.figure = Figure(figsize=(10, 8), dpi=100)
-    self.canvas = FigureCanvasQTAgg(self.figure)
-    self.toolbar = _PasekNarzedzi(self.canvas, self, self.save_plot)
-    layout.addWidget(self.toolbar)
-    layout.addWidget(self.canvas, 1)
+    # Wykresy w oknie to tylko podgląd; zapis idzie przez ResultPlotter.save.
+    # Dwa wykresy jak w programie bez GUI: odczyty czujników (_data) i wyniki voterów (_voters).
+    self.plot_tabs = QTabWidget()
+    self.fig_data, self.canvas_data, self.toolbar_data = self._add_plot_page(
+        "Odczyty czujników", FIGURE_SIZE_DATA
+    )
+    self.fig_voters, self.canvas_voters, self.toolbar_voters = self._add_plot_page(
+        "Wyniki głosowania i błędy", FIGURE_SIZE_VOTERS
+    )
+    layout.addWidget(self.plot_tabs, 1)
 
     metrics = QGroupBox("Podsumowanie błędów RMSE")
     m_layout = QVBoxLayout(metrics)
@@ -649,6 +653,20 @@ class VotingSimulationApp(QMainWindow):
     m_layout.addWidget(self.rmse_table)
     layout.addWidget(metrics)
     return pane
+
+  def _add_plot_page(self, title: str, figsize: Tuple[float, float]):
+    """Dodaje zakładkę z wykresem i jego paskiem narzędzi."""
+    page = QWidget()
+    page_layout = QVBoxLayout(page)
+    page_layout.setContentsMargins(0, 4, 0, 0)
+    page_layout.setSpacing(4)
+    fig = Figure(figsize=figsize, dpi=100)
+    canvas = FigureCanvasQTAgg(fig)
+    toolbar = _PasekNarzedzi(canvas, self, self.save_plot)
+    page_layout.addWidget(toolbar)
+    page_layout.addWidget(canvas, 1)
+    self.plot_tabs.addTab(page, title)
+    return fig, canvas, toolbar
 
   # ----- presety ----------------------------------------------------------
 
@@ -907,9 +925,15 @@ class VotingSimulationApp(QMainWindow):
       return
 
     self.last_result = result
-    ResultPlotter.plot_to_figure(result, self.figure)
-    self.canvas.draw_idle()
-    self.toolbar.update()  # wyczyść historię widoków (dotyczyła poprzedniego wykresu)
+    ResultPlotter.plot_data_to_figure(result, self.fig_data)
+    ResultPlotter.plot_voters_to_figure(result, self.fig_voters)
+    for fig, canvas, toolbar in (
+        (self.fig_data, self.canvas_data, self.toolbar_data),
+        (self.fig_voters, self.canvas_voters, self.toolbar_voters),
+    ):
+      fig.set_layout_engine("tight")  # podgląd dopasowuje się do rozmiaru okna
+      canvas.draw_idle()
+      toolbar.update()  # wyczyść historię widoków (dotyczyła poprzedniego wykresu)
 
     self.rmse_table.setRowCount(0)
     for name, err in result.rmse().items():
@@ -951,12 +975,12 @@ class VotingSimulationApp(QMainWindow):
     return result
 
   def save_plot(self) -> None:
-    """Zapisuje wykres tak, jak robi to program bez GUI (10×8 cala, 150 DPI)."""
+    """Zapisuje oba wykresy tak, jak robi to program bez GUI (te same rozmiary i 150 DPI)."""
     if self.last_result is None:
-      QMessageBox.information(self, "Zapisz wykres", "Najpierw uruchom symulację.")
+      QMessageBox.information(self, "Zapisz wykresy", "Najpierw uruchom symulację.")
       return
     path = self._ask_save_path(
-        "Zapisz wykres",
+        "Zapisz wykresy (powstaną dwa pliki: …_data i …_voters)",
         "wykres.png",
         [
             ("Obraz PNG", "*.png"),
@@ -969,11 +993,11 @@ class VotingSimulationApp(QMainWindow):
     if path is None:
       return
     try:
-      ResultPlotter.save(self.last_result, path)
+      data_path, voters_path = ResultPlotter.save(self.last_result, path)
     except Exception as exc:  # np. nieobsługiwane rozszerzenie, brak uprawnień
-      QMessageBox.critical(self, "Zapisz wykres", f"Nie udało się zapisać wykresu:\n{exc}")
+      QMessageBox.critical(self, "Zapisz wykresy", f"Nie udało się zapisać wykresów:\n{exc}")
       return
-    self.statusBar().showMessage(f"Zapisano wykres: {path}")
+    self.statusBar().showMessage(f"Zapisano wykresy: {data_path.name}, {voters_path.name}")
 
   def export_csv(self) -> None:
     if self.last_result is None:
