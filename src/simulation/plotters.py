@@ -1,17 +1,24 @@
 from pathlib import Path
 from typing import Optional
+from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
 from simulation.engine import SimulationResult
+
+# Parametry pliku wynikowego - wspólne dla trybu bez GUI i zapisu z GUI,
+# dzięki czemu oba dają identyczny obraz.
+FIGURE_SIZE = (10, 8)  # cale
+SAVE_DPI = 150
 
 
 class ResultPlotter:
   """Rysuje wyniki symulacji: odczyty i konsensusy oraz błędy voterów."""
 
   @staticmethod
-  def plot(result: SimulationResult, filepath: Optional[Path] = None,
-           show: bool = False):
-    fig, (ax_top, ax_err) = plt.subplots(
-        2, 1, figsize=(10, 8), sharex=True,
+  def plot_to_figure(result: SimulationResult, fig: Figure) -> None:
+    """Rysuje wyniki symulacji na przekazanym obiekcie Figure."""
+    fig.clear()
+    ax_top, ax_err = fig.subplots(
+        2, 1, sharex=True,
         gridspec_kw={"height_ratios": [2, 1]},
     )
 
@@ -40,8 +47,28 @@ class ResultPlotter:
     ax_err.grid(alpha=0.3)
 
     fig.tight_layout()
+
+  @staticmethod
+  def save(result: SimulationResult, filepath: Path,
+           dpi: int = SAVE_DPI) -> None:
+    """Zapisuje wykres do pliku (PNG/PDF/SVG/JPG - wg rozszerzenia).
+
+    Rysuje na nowej figurze bez pyplot (nie tworzy żadnych okien), więc można
+    to bezpiecznie wywołać z GUI. Rozmiar i DPI są takie same jak w plot().
+    """
+    filepath = Path(filepath)
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    fig = Figure(figsize=FIGURE_SIZE)
+    ResultPlotter.plot_to_figure(result, fig)
+    fig.savefig(filepath, dpi=dpi)
+
+  @staticmethod
+  def plot(result: SimulationResult, filepath: Optional[Path] = None,
+           show: bool = False, dpi: int = SAVE_DPI):
+    fig = plt.figure(figsize=FIGURE_SIZE)
+    ResultPlotter.plot_to_figure(result, fig)
     if filepath is not None:
-      fig.savefig(filepath, dpi=150)
+      fig.savefig(filepath, dpi=dpi)
     if show:
       plt.show()
     plt.close(fig)
