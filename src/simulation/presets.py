@@ -8,7 +8,7 @@ from simulation.exporters import CSVExporter
 from simulation.generators import SineWaveGenerator, ExponentialResponseGenerator
 from simulation.plotters import ResultPlotter
 from simulation.sensors import Sensor
-from simulation.voters import PredictorCorrectorVoter, SmoothingVoter, WeightedVoter
+from simulation.voters import PredictorCorrectorVoter, WeightedVoter, SmoothingVoter
 
 class SimulationPreset(ABC):
   @staticmethod
@@ -44,14 +44,59 @@ class SimulationSinus(SimulationPreset):
     generator = SineWaveGenerator(amplitude=1.0)
 
     # 2. Sensory o różnych charakterystykach
-    noise_a, noise_b, noise_c = 0.05, 0.2, 0.1
+    noise_a, noise_b, noise_c = 0.1, 0.2, 0.4
     sensors = [
-        Sensor("Czujnik A", [GaussianNoise(std_dev=noise_a, seed=1)]),
+        Sensor("Czujnik A", [
+
+                # TurbulenceNoise(
+                #   scale=0.04,
+                # )
+                GaussianNoise(std_dev=noise_a, seed=1)
+                # EMISpikes(
+                #   probability=0.2,
+                #   amplitude=0.125,
+                #   seed=1
+                # )
+                ]),
         Sensor(
             "Czujnik B",
-            [GaussianNoise(std_dev=noise_b, seed=2)],
+            [
+                LongTermDrift(
+                  drift_intensity=0.1
+                ),
+              
+                # TurbulenceNoise(
+                #   scale=0.08,
+                # )
+            #     ConstantBias(
+            #         bias_value=-0.1
+            #     ),
+                #GaussianNoise(std_dev=noise_b, seed=2)
+            #   EMISpikes(
+            #     probability=0.2,
+            #     amplitude=0.25,
+            #     seed=2,
+            #   )
+            ],
         ),
-        Sensor("Czujnik C", [GaussianNoise(std_dev=noise_c, seed=3)]),
+        Sensor("Czujnik C", [
+          
+                LongTermDrift(
+                  drift_intensity=0.1
+                ),
+                # TurbulenceNoise(
+                #   scale=0.16,
+                # )
+                 #       GaussianNoise(std_dev=noise_c, seed=3),
+                        # ConstantBias(
+                        #   bias_value=0.2
+                        # )
+                        # EMISpikes(
+                        #   probability=0.2,
+                        #   amplitude=0.5,
+                        #   seed=2
+                        # )
+                        ]),
     ]
 
     # 3. Algorytmy głosowania
@@ -59,16 +104,16 @@ class SimulationSinus(SimulationPreset):
     voters = [
         WeightedVoter(weights),
         PredictorCorrectorVoter(
-            agreement_threshold=0.15,
+            agreement_threshold=0.05,
             prediction_threshold=0.25,
-            prediction_method="quadratic",
+            prediction_method="linear",
         ),
-        SmoothingVoter(agreement_threshold=0.15, smoothing_threshold=0.25),
         SmoothingVoter(
-            agreement_threshold=0.15,
+            agreement_threshold=0.05,
             smoothing_threshold=0.25,
-            accumulate_threshold=True,
+            accumulate_threshold=False,
         ),
+        
     ]
 
     # 4. Symulacja
@@ -126,7 +171,6 @@ class SimulationTemperature(SimulationPreset):
             prediction_threshold=5,
             prediction_method="quadratic",
         ),
-        SmoothingVoter(agreement_threshold=1, smoothing_threshold=5),
         SmoothingVoter(
             agreement_threshold=1,
             smoothing_threshold=5,
